@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>KBC Quiz</title>
+  <style>
+    body { 
+      font-family: Arial; 
+      background: linear-gradient(to bottom, #1a1a4a, #000033); 
+      color: #fff; 
+      display: flex; 
+      justify-content: center; 
+      padding: 20px;
+      position: relative;
+    }
+    body::after {
+      content: "R.REHMAN";
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      font-size: 30px;
+      color: rgba(255,255,255,0.2);
+      font-weight: bold;
+    }
+    .container {
+      display: flex;
+      max-width: 1000px;
+      width: 100%;
+    }
+    .quiz-box {
+      flex: 2;
+      background: #000066;
+      padding: 20px;
+      border-radius: 15px;
+      margin-right: 20px;
+      box-shadow: 0 0 15px #333;
+    }
+    .question { font-size: 22px; margin-bottom: 20px; }
+    .options button { width: 100%; padding: 10px; margin: 5px 0; font-size: 16px; background: #3333cc; color: #fff; border: none; border-radius: 8px; cursor: pointer; }
+    .options button:hover { background: #6666ff; }
+    .timer { font-size: 20px; margin: 15px 0; }
+    .prize-box { flex: 1; background: #333399; padding: 20px; border-radius: 15px; height: fit-content; }
+    .prize-box h3 { margin-bottom: 15px; }
+    .prize-box ul { list-style: none; padding: 0; }
+    .prize-box li { padding: 5px; font-size: 16px; }
+    .prize-active { background: #ffcc00; color: #000; border-radius: 5px; font-weight: bold; }
+    .lifelines button { margin: 5px; padding: 10px 15px; background: #ffcc00; border: none; border-radius: 8px; cursor: pointer; }
+    .correct { background: green !important; color: #fff !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="quiz-box">
+      <div class="timer">Time Left: <span id="timer">20</span> sec</div>
+      <div class="question" id="question">Loading question...</div>
+      <div class="options" id="options"></div>
+      <div class="lifelines">
+        <button onclick="use5050()" id="fiftyBtn">50/50</button>
+        <button onclick="skipQ()" id="skipBtn">Skip</button>
+        <button onclick="audiencePoll()" id="audBtn">Audience Poll</button>
+      </div>
+    </div>
+    <div class="prize-box">
+      <h3>Prize Money</h3>
+      <ul id="prize-list"></ul>
+    </div>
+  </div>
+
+  <script>
+    const quizData = [
+      { q: "What is the capital of Pakistan?", options: ["Karachi", "Islamabad", "Lahore", "Quetta"], answer: 1 },
+      { q: "Which river flows through Lahore?", options: ["Ravi", "Indus", "Chenab", "Jhelum"], answer: 0 },
+      { q: "Who is the founder of Pakistan?", options: ["Allama Iqbal", "Liaquat Ali Khan", "Quaid-e-Azam", "Bacha Khan"], answer: 2 },
+      { q: "Which is the largest continent?", options: ["Asia", "Africa", "Europe", "America"], answer: 0 },
+      { q: "What is H2O commonly known as?", options: ["Oxygen", "Water", "Hydrogen", "Salt"], answer: 1 },
+      { q: "How many colors are there in a rainbow?", options: ["5", "6", "7", "8"], answer: 2 },
+      { q: "Which planet is closest to the Sun?", options: ["Mercury", "Venus", "Earth", "Mars"], answer: 0 },
+      { q: "Which animal is known as the ship of the desert?", options: ["Horse", "Camel", "Elephant", "Donkey"], answer: 1 },
+      { q: "Which is the largest ocean?", options: ["Atlantic", "Indian", "Pacific", "Arctic"], answer: 2 },
+      { q: "Which gas do humans need to breathe?", options: ["Carbon Dioxide", "Oxygen", "Nitrogen", "Hydrogen"], answer: 1 },
+      { q: "Which country is known as the Land of the Rising Sun?", options: ["China", "Japan", "Korea", "Thailand"], answer: 1 },
+      { q: "Which is the tallest mountain in the world?", options: ["K2", "Everest", "Makalu", "Kangchenjunga"], answer: 1 },
+      { q: "Which is the smallest continent?", options: ["Europe", "Australia", "Antarctica", "South America"], answer: 1 },
+      { q: "Which is the fastest land animal?", options: ["Lion", "Tiger", "Cheetah", "Leopard"], answer: 2 },
+      { q: "What do bees produce?", options: ["Milk", "Honey", "Wax", "Pollen"], answer: 1 },
+      { q: "Which fruit is yellow and curved?", options: ["Banana", "Mango", "Apple", "Papaya"], answer: 0 },
+      { q: "Which is the largest desert?", options: ["Sahara", "Kalahari", "Gobi", "Thar"], answer: 0 },
+      { q: "Which language is most spoken in the world?", options: ["English", "Mandarin", "Spanish", "Hindi"], answer: 1 },
+      { q: "Which is the longest river?", options: ["Amazon", "Nile", "Yangtze", "Mississippi"], answer: 1 },
+      { q: "Which is the smallest country in the world?", options: ["Monaco", "Vatican City", "Malta", "San Marino"], answer: 1 },
+      { q: "Which instrument has keys, pedals, and strings?", options: ["Guitar", "Piano", "Violin", "Drums"], answer: 1 },
+      { q: "Which gas is used in balloons to make them float?", options: ["Oxygen", "Helium", "Nitrogen", "Hydrogen"], answer: 1 },
+      { q: "Which planet has rings?", options: ["Mars", "Saturn", "Earth", "Venus"], answer: 1 },
+      { q: "Which country is home to the kangaroo?", options: ["India", "Australia", "South Africa", "USA"], answer: 1 },
+      { q: "Which organ pumps blood in our body?", options: ["Lungs", "Heart", "Liver", "Kidney"], answer: 1 }
+    ];
+
+    const prizes = [1000,2000,5000,10000,20000,40000,80000,160000,320000,640000,1250000,2500000,5000000,10000000,10000000,10000000,10000000,10000000,10000000,10000000,10000000,10000000,10000000,10000000,10000000];
+    let used=[];
+    let current;
+    let prizeIndex=0;
+    let timer;
+    let timeLeft=20;
+    let fiftyUsed=false;
+    let skipUsed=false;
+    let audienceUsed=false;
+
+    function initPrizeList(){
+      const list=document.getElementById('prize-list');
+      list.innerHTML='';
+      prizes.forEach((p,i)=>{
+        const li=document.createElement('li');
+        li.id='prize-'+i;
+        li.innerText='Rs '+p;
+        list.prepend(li);
+      });
+      highlightPrize();
+    }
+
+    function highlightPrize(){
+      for(let i=0;i<prizes.length;i++){
+        const el=document.getElementById('prize-'+i);
+        if(i===prizeIndex) el.classList.add('prize-active');
+        else el.classList.remove('prize-active');
+      }
+    }
+
+    function startGame(){
+      initPrizeList();
+      loadQuestion();
+    }
+
+    function loadQuestion(){
+      if(used.length===quizData.length){
+        alert('Congratulations! You completed the quiz! Prize: Rs '+prizes[prizes.length-1]);
+        location.reload();
+        return;
+      }
+      let index;
+      do{ index=Math.floor(Math.random()*quizData.length);}while(used.includes(index));
+      used.push(index);
+      current=quizData[index];
+
+      document.getElementById('question').innerText=current.q;
+      const opt=document.getElementById('options');
+      opt.innerHTML='';
+      current.options.forEach((o,i)=>{
+        const btn=document.createElement('button');
+        btn.innerText=o;
+        btn.onclick=()=>checkAnswer(i,btn);
+        opt.appendChild(btn);
+      });
+      resetTimer();
+    }
+
+    function resetTimer(){
+      clearInterval(timer);
+      timeLeft=20;
+      document.getElementById('timer').innerText=timeLeft;
+      timer=setInterval(()=>{
+        timeLeft--;
+        document.getElementById('timer').innerText=timeLeft;
+        if(timeLeft<=0){clearInterval(timer);alert('Time up!'); gameOver();}
+      },1000);
+    }
+
+    function checkAnswer(sel,btn){
+      clearInterval(timer);
+      if(sel===current.answer){
+        btn.classList.add('correct');
+        prizeIndex++; highlightPrize();
+        setTimeout(loadQuestion,500);
+      } else {
+        document.querySelectorAll('#options button')[current.answer].classList.add('correct');
+        gameOver();
+      }
+    }
+
+    function gameOver(){
+      alert('Game Over! Final Prize: Rs '+prizes[prizeIndex]);
+      location.reload();
+    }
+
+    function use5050(){
+      if(fiftyUsed)return alert('Already used');
+      fiftyUsed=true; document.getElementById('fiftyBtn').disabled=true;
+      const optBtns=document.querySelectorAll('#options button');
+      let removed=0;
+      optBtns.forEach((b,i)=>{if(i!==current.answer&&removed<2){b.style.display='none'; removed++;}});
+    }
+
+    function skipQ(){
+      if(skipUsed)return alert('Already used');
+      skipUsed=true; document.getElementById('skipBtn').disabled=true;
+      prizeIndex++; highlightPrize();
+      loadQuestion();
+    }
+
+    function audiencePoll(){
+      if(audienceUsed)return alert('Already used');
+      audienceUsed=true; document.getElementById('audBtn').disabled=true;
+      let poll=[0,0,0,0]; poll[current.answer]=70;
+      alert('Audience Poll:\nA: '+poll[0]+'%\nB: '+poll[1]+'%\nC: '+poll[2]+'%\nD: '+poll[3]+'%');
+    }
+
+    startGame();
+  </script>
+</body>
+</html>
